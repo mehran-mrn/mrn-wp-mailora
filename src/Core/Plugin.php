@@ -33,7 +33,6 @@ final class Plugin {
 		$this->booted = true;
 
 		Installer::maybe_upgrade();
-		load_plugin_textdomain( 'mrn-mailora', false, dirname( plugin_basename( MRN_MAILORA_FILE ) ) . '/languages' );
 
 		$settings   = new Settings();
 		$logs       = new LogRepository();
@@ -61,7 +60,7 @@ final class Plugin {
 
 	/** @param array<int, string> $links */
 	public function action_links( array $links ): array {
-		array_unshift( $links, '<a href="' . esc_url( admin_url( 'admin.php?page=mrn-mailora' ) ) . '">' . esc_html( I18n::translate( 'Delivery Center', 'مرکز ارسال' ) ) . '</a>' );
+		array_unshift( $links, '<a href="' . esc_url( admin_url( 'admin.php?page=mrn-mailora' ) ) . '">' . esc_html( I18n::with_persian( __( 'Delivery Center', 'mrn-email-delivery-hub' ), 'Delivery Center', 'مرکز ارسال' ) ) . '</a>' );
 		return $links;
 	}
 
@@ -69,7 +68,7 @@ final class Plugin {
 	public function debug_information( array $info ): array {
 		$settings            = new Settings();
 		$info['mrn-mailora'] = array(
-			'label'  => 'MRN Mailora',
+			'label'  => 'MRN Email Delivery Hub',
 			'fields' => array(
 				'version'  => array(
 					'label' => 'Version',

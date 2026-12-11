@@ -1,15 +1,14 @@
 <?php
 /**
- * Plugin Name:       MRN Mailora
+ * Plugin Name:       MRN Email Delivery Hub
  * Plugin URI:        https://github.com/mehran-mrn/mrn-wp-mailora
  * Description:       Secure WordPress email delivery with SMTP, API, OAuth, reporting, and diagnostics.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            mehran marandi
  * Author URI:        https://mehranmarandi.ir
- * Text Domain:       mrn-mailora
- * Domain Path:       /languages
+ * Text Domain:       mrn-email-delivery-hub
  * License:           GPL-2.0-or-later
  *
  * @package MRN\Mailora
@@ -17,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MRN_MAILORA_VERSION', '1.0.0' );
+define( 'MRN_MAILORA_VERSION', '1.0.1' );
 define( 'MRN_MAILORA_DB_VERSION', '1.0.0' );
 define( 'MRN_MAILORA_FILE', __FILE__ );
 define( 'MRN_MAILORA_DIR', plugin_dir_path( __FILE__ ) );

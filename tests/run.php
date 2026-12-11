@@ -104,10 +104,12 @@ $assert(
 $result = \MRN\Mailora\Mail\Result::success( 'abc123' );
 $assert( $result->success && 'abc123' === $result->remote_id, 'success result' );
 
-$assert( 'Smart Email Delivery' === \MRN\Mailora\Core\I18n::translate( 'Smart Email Delivery', 'ارسال هوشمند ایمیل' ), 'English localization' );
+$assert( 'Smart Email Delivery' === \MRN\Mailora\Core\I18n::with_persian( 'Smart Email Delivery', 'Smart Email Delivery', 'ارسال هوشمند ایمیل' ), 'English localization' );
 $assert( 'ltr' === \MRN\Mailora\Core\I18n::direction(), 'English direction' );
 $test_locale = 'fa_IR';
-$assert( 'ارسال هوشمند ایمیل' === \MRN\Mailora\Core\I18n::translate( 'Smart Email Delivery', 'ارسال هوشمند ایمیل' ), 'Persian localization' );
+$assert( 'ارسال هوشمند ایمیل' === \MRN\Mailora\Core\I18n::with_persian( 'Smart Email Delivery', 'Smart Email Delivery', 'ارسال هوشمند ایمیل' ), 'Persian localization' );
 $assert( 'rtl' === \MRN\Mailora\Core\I18n::direction(), 'Persian direction' );
+
+$assert( 'ارسال ایمیل' === \MRN\Mailora\Core\I18n::with_persian( 'ارسال ایمیل', 'Smart Email Delivery', 'ارسال هوشمند ایمیل' ), 'WordPress translation takes priority over bundled Persian' );
 
 fwrite( STDOUT, "OK: {$tests} assertions passed.\n" );

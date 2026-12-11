@@ -106,13 +106,13 @@ final class OAuth {
 	public function access_token( string $provider ): string|\WP_Error {
 		$config = $this->settings->provider( $provider );
 		if ( empty( $config['access_token'] ) ) {
-			return new \WP_Error( 'mailora_oauth_missing', I18n::translate( 'The OAuth account is not connected yet.', 'حساب OAuth هنوز متصل نشده است.' ) );
+			return new \WP_Error( 'mailora_oauth_missing', I18n::with_persian( __( 'The OAuth account is not connected yet.', 'mrn-email-delivery-hub' ), 'The OAuth account is not connected yet.', 'حساب OAuth هنوز متصل نشده است.' ) );
 		}
 		if ( (int) ( $config['token_expires_at'] ?? 0 ) > time() + 90 ) {
 			return (string) $config['access_token'];
 		}
 		if ( empty( $config['refresh_token'] ) ) {
-			return new \WP_Error( 'mailora_oauth_expired', I18n::translate( 'The OAuth session expired. Reconnect the account.', 'نشست OAuth منقضی شده؛ حساب را دوباره متصل کنید.' ) );
+			return new \WP_Error( 'mailora_oauth_expired', I18n::with_persian( __( 'The OAuth session expired. Reconnect the account.', 'mrn-email-delivery-hub' ), 'The OAuth session expired. Reconnect the account.', 'نشست OAuth منقضی شده؛ حساب را دوباره متصل کنید.' ) );
 		}
 
 		$tokens = $this->request_tokens( $provider, (string) $config['refresh_token'], true );
@@ -159,7 +159,7 @@ final class OAuth {
 		}
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( wp_remote_retrieve_response_code( $response ) >= 300 || empty( $data['access_token'] ) ) {
-			return new \WP_Error( 'mailora_oauth_token', sanitize_text_field( (string) ( $data['error_description'] ?? $data['error'] ?? I18n::translate( 'Could not obtain an OAuth token.', 'دریافت توکن OAuth ناموفق بود.' ) ) ) );
+			return new \WP_Error( 'mailora_oauth_token', sanitize_text_field( (string) ( $data['error_description'] ?? $data['error'] ?? I18n::with_persian( __( 'Could not obtain an OAuth token.', 'mrn-email-delivery-hub' ), 'Could not obtain an OAuth token.', 'دریافت توکن OAuth ناموفق بود.' ) ) ) );
 		}
 		return $data;
 	}
