@@ -27,7 +27,7 @@ MRN Email Delivery Hub is a standalone, production-focused email delivery plugin
 
 ## Installation
 
-1. Build `mrn-email-delivery-hub-1.0.1.zip` with `tools/package.ps1` or obtain the matching distribution ZIP.
+1. Build `mrn-email-delivery-hub-1.0.2.zip` with `tools/package.ps1` or obtain the matching distribution ZIP.
 2. In WordPress, open **Plugins → Add New → Upload Plugin**.
 3. Activate **MRN Email Delivery Hub**.
 4. Open **Email Delivery Hub → Delivery Settings**, select a transport, save credentials, and send a test email.

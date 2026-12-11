@@ -40,16 +40,21 @@ final class Dispatcher {
 		}
 
 		$message           = Message::from_wp_mail( $atts );
+		$message->html     = 'text/html' === apply_filters( 'wp_mail_content_type', $message->html ? 'text/html' : 'text/plain' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Preserve the WordPress core mail filter for API delivery.
 		$started           = microtime( true );
-		$result            = $this->registry->make()->send( $message );
+		$result            = empty( $atts['embeds'] )
+			? $this->registry->make()->send( $message )
+			: Result::failure( I18n::with_persian( __( 'Inline images require the native or SMTP delivery method.', 'mrn-email-delivery-hub' ), 'Inline images require the native or SMTP delivery method.', 'تصاویر درون‌خطی به روش ارسال پیش‌فرض یا SMTP نیاز دارند.' ) );
 		$duration          = (int) round( ( microtime( true ) - $started ) * 1000 );
 		$this->last_result = $result;
 		$this->logs->record( $message, $this->settings->provider_id(), $result, $duration );
 
 		if ( $result->success ) {
+			do_action( 'wp_mail_succeeded', $atts ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Notify observers of the existing WordPress core mail event.
 			do_action( 'mrn_mailora_sent', $message, $result );
 			return true;
 		}
+		do_action( 'wp_mail_failed', new \WP_Error( 'mrn_mailora_failed', $result->message, $atts ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Notify observers of the existing WordPress core mail event.
 		do_action( 'mrn_mailora_failed', $message, $result );
 		return false;
 	}

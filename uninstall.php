@@ -1,6 +1,6 @@
 <?php
 /**
- * MRN Email Delivery Hub uninstall routine.
+ * MRN Mailora uninstall routine.
  *
  * Data is removed only when the explicit constant is enabled:
  * define( 'MRN_MAILORA_REMOVE_DATA', true );
@@ -17,6 +17,6 @@ if ( ! defined( 'MRN_MAILORA_REMOVE_DATA' ) || true !== MRN_MAILORA_REMOVE_DATA 
 }
 
 global $wpdb;
-$wpdb->query( 'DROP TABLE IF EXISTS ' . $wpdb->prefix . 'mrn_mailora_logs' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'mrn_mailora_logs' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Remove the plugin-owned table only after explicit uninstall opt-in.
 delete_option( 'mrn_mailora_settings' );
 delete_option( 'mrn_mailora_db_version' );

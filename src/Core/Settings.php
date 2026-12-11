@@ -167,6 +167,11 @@ final class Settings {
 			}
 		}
 
+		if ( 'smtp' === $provider ) {
+			$clean['auth']     = ! empty( $input['auth'] );
+			$clean['auto_tls'] = ! empty( $input['auto_tls'] );
+		}
+
 		return $clean;
 	}
 }
