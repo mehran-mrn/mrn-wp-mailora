@@ -1,14 +1,14 @@
 param(
-	[string]$Version = '1.0.0'
+	[string]$Version = '1.0.1'
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $parent = Split-Path -Parent $root
 $dist = Join-Path $root 'dist'
-$stageRoot = Join-Path $env:TEMP ('mrn-mailora-' + [guid]::NewGuid().ToString('N'))
-$stage = Join-Path $stageRoot 'mrn-mailora'
-$zip = Join-Path $dist "mrn-mailora-$Version.zip"
+$stageRoot = Join-Path $env:TEMP ('mrn-email-delivery-hub-' + [guid]::NewGuid().ToString('N'))
+$stage = Join-Path $stageRoot 'mrn-email-delivery-hub'
+$zip = Join-Path $dist "mrn-email-delivery-hub-$Version.zip"
 
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
@@ -27,7 +27,7 @@ if (Test-Path -LiteralPath $zip) {
 }
 Push-Location $stageRoot
 try {
-	& tar.exe -a -c -f $zip 'mrn-mailora'
+	& tar.exe -a -c -f $zip 'mrn-email-delivery-hub'
 	if ($LASTEXITCODE -ne 0) {
 		throw "Cross-platform ZIP creation failed with exit code $LASTEXITCODE."
 	}

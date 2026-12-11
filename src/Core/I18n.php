@@ -11,10 +11,10 @@ defined( 'ABSPATH' ) || exit;
 
 final class I18n {
 	/**
-	 * Translate an English source string, with a bundled Persian fallback.
+	 * Use the WordPress translation, with a bundled Persian fallback.
+	 * Call gettext with a literal at the call site for catalog extraction.
 	 */
-	public static function translate( string $english, string $persian ): string {
-		$translated = __( $english, 'mrn-mailora' ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- English source strings are supplied by callers with bundled Persian fallbacks.
+	public static function with_persian( string $translated, string $english, string $persian ): string {
 		if ( $translated !== $english ) {
 			return $translated;
 		}
@@ -31,7 +31,7 @@ final class I18n {
 	}
 
 	/**
-	 * Direction for the localized Mailora interface.
+	 * Direction for the localized Email Delivery Hub interface.
 	 */
 	public static function direction(): string {
 		return self::is_persian() ? 'rtl' : 'ltr';

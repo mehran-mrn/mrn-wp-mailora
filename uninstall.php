@@ -1,6 +1,6 @@
 <?php
 /**
- * MRN Mailora uninstall routine.
+ * MRN Email Delivery Hub uninstall routine.
  *
  * Data is removed only when the explicit constant is enabled:
  * define( 'MRN_MAILORA_REMOVE_DATA', true );

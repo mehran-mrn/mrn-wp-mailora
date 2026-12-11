@@ -113,14 +113,14 @@ final class Dispatcher {
 		$this->last_result = null;
 		$site              = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$body              = '<div dir="' . esc_attr( I18n::direction() ) . '" style="font-family:Tahoma,Arial,sans-serif;max-width:620px;margin:auto;padding:34px;border:1px solid #e7e5f4;border-radius:20px">'
-			. '<h2 style="color:#312e81">' . esc_html( I18n::translate( 'Mailora sent the email successfully ✨', 'Mailora با موفقیت ایمیل را ارسال کرد ✨' ) ) . '</h2>'
-			. '<p>' . esc_html( I18n::translate( 'This is a test message from', 'این یک پیام آزمایشی از سایت' ) ) . ' <strong>' . esc_html( $site ) . '</strong>.</p>'
-			. '<p style="color:#64748b">' . esc_html( I18n::translate( 'Delivery method:', 'روش ارسال:' ) ) . ' ' . esc_html( $this->settings->provider_id() ) . '<br>' . esc_html( I18n::translate( 'Time:', 'زمان:' ) ) . ' ' . esc_html( wp_date( 'Y/m/d H:i:s' ) ) . '</p></div>';
-		$ok                = wp_mail( $to, I18n::translate( 'MRN Mailora delivery test — ', 'آزمایش ارسال MRN Mailora — ' ) . $site, $body, array( 'Content-Type: text/html; charset=UTF-8' ) );
+			. '<h2 style="color:#312e81">' . esc_html( I18n::with_persian( __( 'Email Delivery Hub sent the email successfully ✨', 'mrn-email-delivery-hub' ), 'Email Delivery Hub sent the email successfully ✨', 'Email Delivery Hub با موفقیت ایمیل را ارسال کرد ✨' ) ) . '</h2>'
+			. '<p>' . esc_html( I18n::with_persian( __( 'This is a test message from', 'mrn-email-delivery-hub' ), 'This is a test message from', 'این یک پیام آزمایشی از سایت' ) ) . ' <strong>' . esc_html( $site ) . '</strong>.</p>'
+			. '<p style="color:#64748b">' . esc_html( I18n::with_persian( __( 'Delivery method:', 'mrn-email-delivery-hub' ), 'Delivery method:', 'روش ارسال:' ) ) . ' ' . esc_html( $this->settings->provider_id() ) . '<br>' . esc_html( I18n::with_persian( __( 'Time:', 'mrn-email-delivery-hub' ), 'Time:', 'زمان:' ) ) . ' ' . esc_html( wp_date( 'Y/m/d H:i:s' ) ) . '</p></div>';
+		$ok                = wp_mail( $to, I18n::with_persian( __( 'MRN Email Delivery Hub delivery test — ', 'mrn-email-delivery-hub' ), 'MRN Email Delivery Hub delivery test — ', 'آزمایش ارسال MRN Email Delivery Hub — ' ) . $site, $body, array( 'Content-Type: text/html; charset=UTF-8' ) );
 		if ( $this->last_result ) {
 			return $this->last_result;
 		}
-		return $ok ? Result::success() : Result::failure( I18n::translate( 'WordPress reported a failure. Check the error log.', 'وردپرس نتیجه ناموفق برگرداند. گزارش خطا را بررسی کنید.' ) );
+		return $ok ? Result::success() : Result::failure( I18n::with_persian( __( 'WordPress reported a failure. Check the error log.', 'mrn-email-delivery-hub' ), 'WordPress reported a failure. Check the error log.', 'وردپرس نتیجه ناموفق برگرداند. گزارش خطا را بررسی کنید.' ) );
 	}
 
 	private function elapsed(): int {

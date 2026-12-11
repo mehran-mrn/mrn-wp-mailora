@@ -21,7 +21,7 @@ final class CliCommand {
 	) {}
 
 	/**
-	 * Show the active Mailora configuration.
+	 * Show the active Email Delivery Hub configuration.
 	 */
 	public function status(): void {
 		$stats = $this->logs->stats();
@@ -84,6 +84,6 @@ final class CliCommand {
 	 */
 	public function clear_logs(): void {
 		$this->logs->clear();
-		\WP_CLI::success( 'Mailora email logs cleared.' );
+		\WP_CLI::success( 'Email Delivery Hub email logs cleared.' );
 	}
 }

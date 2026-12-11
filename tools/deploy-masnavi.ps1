@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-	Deploy MRN Mailora to masnavipodcast.ir with verification and rollback.
+	Deploy MRN Email Delivery Hub to masnavipodcast.ir with verification and rollback.
 
 .DESCRIPTION
 	Reuses the workspace's DPAPI-protected deployment credential, verifies the
 	SSH fingerprint, uploads a checksummed package, backs up the database and
-	previous plugin, activates Mailora, and runs remote WP-CLI smoke checks.
+	previous plugin, activates the delivery plugin, and runs remote WP-CLI smoke checks.
 #>
 [CmdletBinding()]
 param(
@@ -17,13 +17,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $pluginRoot = Split-Path -Parent $PSScriptRoot
 $workspaceRoot = Split-Path -Parent (Split-Path -Parent $pluginRoot)
-$mainFile = Join-Path $pluginRoot 'mrn-mailora.php'
+$mainFile = Join-Path $pluginRoot 'mrn-email-delivery-hub.php'
 $version = if ((Get-Content -LiteralPath $mainFile -Raw) -match 'Version:\s*([0-9.]+)') {
 	$matches[1]
 } else {
 	throw 'Plugin version was not found.'
 }
-$ArtifactPath = if ($ArtifactPath) { $ArtifactPath } else { Join-Path $pluginRoot "dist\mrn-mailora-$version.zip" }
+$ArtifactPath = if ($ArtifactPath) { $ArtifactPath } else { Join-Path $pluginRoot "dist\mrn-email-delivery-hub-$version.zip" }
 $SecretsRoot = if ($SecretsRoot) { $SecretsRoot } else { Join-Path $workspaceRoot 'Docs\.secrets' }
 $metadataPath = Join-Path $SecretsRoot 'infrastructure.env'
 $credentialPath = Join-Path $SecretsRoot 'server-root.credential.xml'
@@ -155,7 +155,7 @@ stage='$remoteStage'
 backup='$remoteBackup'
 docroot='$documentRoot'
 live="`$docroot/wp-content/plugins/mrn-mailora"
-incoming="`$stage/extract/mrn-mailora"
+incoming="`$stage/extract/mrn-email-delivery-hub"
 previous="`$backup/mrn-mailora.previous"
 active_before="`$(cut -d= -f2 "`$backup/state")"
 rollback() {
@@ -171,12 +171,12 @@ rollback() {
 trap rollback EXIT HUP INT TERM
 printf '%s  %s\n' '$localHash' '$remotePackage' | sha256sum -c -
 unzip -q '$remotePackage' -d "`$stage/extract"
-test -f "`$incoming/mrn-mailora.php"
+test -f "`$incoming/mrn-email-delivery-hub.php"
 test -f "`$incoming/src/Core/Plugin.php"
 test -f "`$incoming/src/Mail/Dispatcher.php"
 test -f "`$incoming/assets/css/admin.css"
 test -f "`$incoming/assets/images/mailora-logo.png"
-grep -q 'Version:[[:space:]]*$version' "`$incoming/mrn-mailora.php"
+grep -q 'Version:[[:space:]]*$version' "`$incoming/mrn-email-delivery-hub.php"
 find "`$incoming" -type f -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
 chown -R masnavi:masnavi "`$incoming"
 find "`$incoming" -type d -exec chmod 755 {} +
@@ -197,6 +197,6 @@ printf 'deploy=ok\nversion=$version\nbackup=%s\n' "`$backup"
 "@
 
 Write-Host ''
-Write-Host 'MRN Mailora deployment completed.' -ForegroundColor Green
+Write-Host 'MRN Email Delivery Hub deployment completed.' -ForegroundColor Green
 Write-Host "Version: $version"
 Write-Host "Backup: $remoteBackup"

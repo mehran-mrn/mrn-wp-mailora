@@ -1,8 +1,8 @@
-# MRN Mailora
+# MRN Email Delivery Hub
 
-MRN Mailora is a standalone, production-focused email delivery plugin for WordPress. It replaces fragile host-dependent mail delivery with a secure transport layer, a polished RTL-friendly control center, actionable logs, OAuth, diagnostics, and WP-CLI tooling.
+MRN Email Delivery Hub is a standalone, production-focused email delivery plugin for WordPress. It replaces fragile host-dependent mail delivery with a secure transport layer, a polished RTL-friendly control center, actionable logs, OAuth, diagnostics, and WP-CLI tooling.
 
-![MRN Mailora logo](assets/images/mailora-logo.png)
+![MRN Email Delivery Hub logo](assets/images/mailora-logo.png)
 
 ## Highlights
 
@@ -27,10 +27,12 @@ MRN Mailora is a standalone, production-focused email delivery plugin for WordPr
 
 ## Installation
 
-1. Download `mrn-mailora-1.0.0.zip` from Releases.
+1. Build `mrn-email-delivery-hub-1.0.1.zip` with `tools/package.ps1` or obtain the matching distribution ZIP.
 2. In WordPress, open **Plugins → Add New → Upload Plugin**.
-3. Activate **MRN Mailora**.
-4. Open **Mailora → Delivery Settings**, select a transport, save credentials, and send a test email.
+3. Activate **MRN Email Delivery Hub**.
+4. Open **Email Delivery Hub → Delivery Settings**, select a transport, save credentials, and send a test email.
+
+If upgrading a site with an earlier private build, deactivate the old plugin before activating the renamed one. Keep the old copy deactivated; do not uninstall it with the removal-of-data flag enabled. The admin route and stored settings keys are retained for existing OAuth callbacks and credentials.
 
 ## Provider notes
 
@@ -40,11 +42,11 @@ Enter the SMTP host, port, encryption, username and password supplied by your em
 
 ### HTTP API providers
 
-Create an API key with permission to send email. Verify the sender/domain in the provider dashboard, then save the key in Mailora. Secrets are encrypted before they reach the WordPress options table.
+Create an API key with permission to send email. Verify the sender/domain in the provider dashboard, then save the key in Email Delivery Hub. Secrets are encrypted before they reach the WordPress options table.
 
 ### Gmail
 
-Create an OAuth web application in Google Cloud, enable the Gmail API, and add the callback URL shown under **Mailora → Testing & Diagnostics** as an authorized redirect URI. Save the Client ID and Client Secret before clicking **Connect Account**.
+Create an OAuth web application in Google Cloud, enable the Gmail API, and add the callback URL shown under **Email Delivery Hub → Testing & Diagnostics** as an authorized redirect URI. Save the Client ID and Client Secret before clicking **Connect Account**.
 
 Required scope:
 
