@@ -43,7 +43,7 @@ final class Message {
 			list( $name, $value ) = array_map( 'trim', explode( ':', $line, 2 ) );
 			$key                  = strtolower( $name );
 			if ( in_array( $key, array( 'cc', 'bcc', 'reply-to' ), true ) ) {
-				$headers[ $key ][] = $value;
+				$headers[ $key ] = array_merge( $headers[ $key ], preg_split( '/\s*,\s*/', $value ) );
 			} else {
 				$headers['other'][] = $line;
 			}
@@ -94,9 +94,10 @@ final class Message {
 			if ( ! is_readable( $path ) || ! is_file( $path ) ) {
 				continue;
 			}
-			$out[] = array(
+			$filetype = wp_check_filetype( $path );
+			$out[]    = array(
 				'filename' => wp_basename( $path ),
-				'type'     => (string) ( wp_check_filetype( $path )['type'] ?? 'application/octet-stream' ),
+				'type'     => ! empty( $filetype['type'] ) ? (string) $filetype['type'] : 'application/octet-stream',
 				'content'  => base64_encode( (string) file_get_contents( $path ) ), // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local attachment path.
 			);
 		}

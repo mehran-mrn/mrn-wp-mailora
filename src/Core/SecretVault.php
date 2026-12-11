@@ -45,13 +45,13 @@ final class SecretVault {
 			return '';
 		}
 
-		if ( 's' === $driver && function_exists( 'sodium_crypto_secretbox_open' ) ) {
+		if ( 's' === $driver && function_exists( 'sodium_crypto_secretbox_open' ) && strlen( $raw ) >= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES + SODIUM_CRYPTO_SECRETBOX_MACBYTES ) {
 			$nonce = substr( $raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
 			$plain = sodium_crypto_secretbox_open( substr( $raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), $nonce, $this->key() );
 			return false === $plain ? '' : $plain;
 		}
 
-		if ( 'o' === $driver ) {
+		if ( 'o' === $driver && function_exists( 'openssl_decrypt' ) && strlen( $raw ) >= 28 ) {
 			$plain = openssl_decrypt(
 				substr( $raw, 28 ),
 				'aes-256-gcm',

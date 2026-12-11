@@ -32,6 +32,15 @@ final class ApiMailer implements MailerInterface {
 			'email' => sanitize_email( (string) $this->settings->get( 'from_email', get_option( 'admin_email' ) ) ),
 			'name'  => sanitize_text_field( (string) $this->settings->get( 'from_name', get_bloginfo( 'name' ) ) ),
 		);
+		foreach ( $message->headers['other'] ?? array() as $header ) {
+			if ( 0 === stripos( $header, 'From:' ) ) {
+				$value  = trim( substr( $header, 5 ) );
+				$sender = new Message( array( $value ), '', '' );
+				$from   = $sender->recipients()[0] ?? $from;
+			}
+		}
+		$from['email'] = apply_filters( 'wp_mail_from', $from['email'] ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Preserve the existing WordPress core mail filter for API delivery.
+		$from['name']  = apply_filters( 'wp_mail_from_name', $from['name'] ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Existing WordPress core mail filter.
 		if ( ! is_email( $from['email'] ) ) {
 			return Result::failure( I18n::with_persian( __( 'The sender address is not valid.', 'mrn-email-delivery-hub' ), 'The sender address is not valid.', 'نشانی فرستنده معتبر نیست.' ) );
 		}
@@ -108,6 +117,10 @@ final class ApiMailer implements MailerInterface {
 			$message->html ? 'htmlContent' : 'textContent' => $message->body,
 		);
 		$attachments = $message->attachment_payloads();
+		$reply       = $message->recipients( 'reply-to' );
+		if ( $reply ) {
+			$payload['replyTo'] = $reply[0];
+		}
 		if ( $attachments ) {
 			$payload['attachment'] = array_map(
 				static fn( array $item ): array => array(
@@ -137,10 +150,25 @@ final class ApiMailer implements MailerInterface {
 				$body[ 'reply-to' === $field ? 'h:Reply-To' : $field ] = implode( ',', array_map( array( $this, 'format_address' ), $items ) );
 			}
 		}
+		$headers     = array( 'Authorization' => 'Basic ' . base64_encode( 'api:' . ( $config['api_key'] ?? '' ) ) );
+		$attachments = $message->attachment_payloads();
+		if ( $attachments ) {
+			$boundary  = 'mailora_' . wp_generate_password( 32, false, false );
+			$multipart = '';
+			foreach ( $body as $field => $value ) {
+				$multipart .= '--' . $boundary . "\r\nContent-Disposition: form-data; name=\"" . $field . "\"\r\n\r\n" . $value . "\r\n";
+			}
+			foreach ( $attachments as $attachment ) {
+				$filename   = str_replace( array( '"', "\r", "\n" ), '', sanitize_file_name( $attachment['filename'] ) );
+				$multipart .= '--' . $boundary . "\r\nContent-Disposition: form-data; name=\"attachment\"; filename=\"" . $filename . "\"\r\nContent-Type: " . $attachment['type'] . "\r\n\r\n" . base64_decode( $attachment['content'] ) . "\r\n";
+			}
+			$body                    = $multipart . '--' . $boundary . "--\r\n";
+			$headers['Content-Type'] = 'multipart/form-data; boundary=' . $boundary;
+		}
 		return $this->request(
 			$base . '/v3/' . rawurlencode( $domain ) . '/messages',
 			array(
-				'headers' => array( 'Authorization' => 'Basic ' . base64_encode( 'api:' . ( $config['api_key'] ?? '' ) ) ),
+				'headers' => $headers,
 				'body'    => $body,
 			),
 			array( 200 )
@@ -246,6 +274,15 @@ final class ApiMailer implements MailerInterface {
 				$message->attachment_payloads()
 			),
 		);
+		$reply   = $message->recipients( 'reply-to' );
+		if ( $reply ) {
+			$payload['custom_headers'] = array(
+				array(
+					'header' => 'Reply-To',
+					'value'  => implode( ', ', array_map( array( $this, 'format_address' ), $reply ) ),
+				),
+			);
+		}
 		return $this->json_request( 'https://api.smtp2go.com/v3/email/send', $payload, array( 'X-Smtp2go-Api-Key' => (string) ( $config['api_key'] ?? '' ) ), array( 200 ) );
 	}
 
@@ -311,7 +348,7 @@ final class ApiMailer implements MailerInterface {
 	private function send_ses( Message $message, array $from ): Result {
 		$config  = $this->settings->provider( 'ses' );
 		$region  = sanitize_text_field( (string) ( $config['region'] ?? 'us-east-1' ) );
-		$host    = 'email.' . $region . '.amazonaws.com';
+		$host    = 'email.' . $region . '.amazonaws.com'; // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Amazon SES email API endpoint, not a remotely hosted asset.
 		$url     = 'https://' . $host . '/v2/email/outbound-emails';
 		$raw     = MimeBuilder::build( $message, $from );
 		$body    = wp_json_encode(
@@ -367,11 +404,14 @@ final class ApiMailer implements MailerInterface {
 		$code = wp_remote_retrieve_response_code( $response );
 		$body = wp_remote_retrieve_body( $response );
 		$data = json_decode( $body, true );
+		if ( 'smtp2go' === $this->provider && ( ! empty( $data['data']['failed'] ) || ! empty( $data['data']['error_code'] ) || ! empty( $data['data']['error'] ) ) ) {
+			return Result::failure( I18n::with_persian( __( 'SMTP2GO reported a delivery processing failure. Check the provider dashboard.', 'mrn-email-delivery-hub' ), 'SMTP2GO reported a delivery processing failure. Check the provider dashboard.', 'SMTP2GO خطای پردازش ارسال گزارش کرد؛ پنل سرویس را بررسی کنید.' ), array( 'http_code' => $code ) );
+		}
 		if ( ! in_array( $code, $success, true ) ) {
 			$error = $data['message'] ?? $data['error']['message'] ?? $data['errors'][0]['message'] ?? wp_remote_retrieve_response_message( $response );
 			return Result::failure( sprintf( I18n::with_persian( /* translators: %1$d: HTTP status code, %2$s: service error message. */ __( 'Service response (%1$d): %2$s', 'mrn-email-delivery-hub' ), 'Service response (%1$d): %2$s', 'پاسخ سرویس (%1$d): %2$s' ), $code, sanitize_text_field( (string) $error ) ), array( 'http_code' => $code ) );
 		}
-		$id = (string) ( $data['id'] ?? $data['messageId'] ?? $data['MessageId'] ?? wp_remote_retrieve_header( $response, 'x-message-id' ) );
+		$id = (string) ( $data['id'] ?? $data['messageId'] ?? $data['MessageId'] ?? $data['data']['email_id'] ?? wp_remote_retrieve_header( $response, 'x-message-id' ) );
 		return Result::success( sanitize_text_field( $id ), array( 'http_code' => $code ) );
 	}
 

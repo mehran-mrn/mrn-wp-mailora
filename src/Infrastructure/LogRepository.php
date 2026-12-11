@@ -30,7 +30,7 @@ final class LogRepository {
 			? wp_trim_words( wp_strip_all_tags( $message->body ), 42, '…' )
 			: '';
 		$recipients = array_column( $message->recipients(), 'email' );
-		$wpdb->insert(
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Insert into the plugin-owned delivery log table using explicit field formats.
 			$this->table(),
 			array(
 				'status'       => $result->success ? 'sent' : 'failed',
@@ -60,36 +60,39 @@ final class LogRepository {
 	/** @return array<int, object> */
 	public function recent( int $limit = 30, string $status = '', string $search = '' ): array {
 		global $wpdb;
-		$table = $this->table();
-		$where = array( '1=1' );
-		$args  = array();
-		if ( in_array( $status, array( 'sent', 'failed' ), true ) ) {
-			$where[] = 'status = %s';
-			$args[]  = $status;
-		}
-		if ( $search ) {
-			$where[] = '(recipients LIKE %s OR subject LIKE %s)';
-			$like    = '%' . $wpdb->esc_like( $search ) . '%';
-			$args[]  = $like;
-			$args[]  = $like;
-		}
-		$sql    = "SELECT * FROM {$table} WHERE " . implode( ' AND ', $where ) . ' ORDER BY id DESC LIMIT %d';
-		$args[] = min( 200, max( 1, $limit ) );
-		return (array) $wpdb->get_results( $wpdb->prepare( $sql, $args ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$status = in_array( $status, array( 'sent', 'failed' ), true ) ? $status : '';
+		$like   = '%' . $wpdb->esc_like( $search ) . '%';
+		return (array) $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Custom delivery log table; administrators need current results after each send.
+			$wpdb->prepare(
+				"SELECT * FROM %i WHERE (%s = '' OR status = %s) AND (%s = '' OR recipients LIKE %s OR subject LIKE %s) ORDER BY id DESC LIMIT %d",
+				$this->table(),
+				$status,
+				$status,
+				$search,
+				$like,
+				$like,
+				min( 200, max( 1, $limit ) )
+			)
+		);
 	}
 
 	/** @return array<string, int|float> */
 	public function stats(): array {
 		global $wpdb;
-		$table = $this->table();
-		$sql   = "SELECT
+		$row = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Current operational statistics from the plugin-owned log table.
+			$wpdb->prepare(
+				"SELECT
 				COUNT(*) total,
 				SUM(CASE WHEN status = 'sent' THEN 1 ELSE 0 END) sent,
 				SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) failed,
 				COALESCE(AVG(duration_ms), 0) average_ms
-			FROM {$table}
-			WHERE created_at >= UTC_TIMESTAMP() - INTERVAL 30 DAY"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$row   = $wpdb->get_row( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			FROM %i
+			WHERE created_at >= %s",
+				$this->table(),
+				gmdate( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS )
+			),
+			ARRAY_A
+		);
 		return array(
 			'total'      => (int) ( $row['total'] ?? 0 ),
 			'sent'       => (int) ( $row['sent'] ?? 0 ),
@@ -102,11 +105,11 @@ final class LogRepository {
 		global $wpdb;
 		$days   = min( 365, max( 1, (int) ( new Settings() )->get( 'retention_days', 30 ) ) );
 		$cutoff = gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS * $days );
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . $this->table() . ' WHERE created_at < %s', $cutoff ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s', $this->table(), $cutoff ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Retention deletes expired rows from the plugin-owned table.
 	}
 
 	public function clear(): void {
 		global $wpdb;
-		$wpdb->query( 'TRUNCATE TABLE ' . $this->table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', $this->table() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Explicit administrator action clears the plugin-owned log table.
 	}
 }
