@@ -1,0 +1,57 @@
+name: Publish WordPress.org directory images
+
+on:
+  push:
+    branches: [main]
+    paths: ['.wordpress-org/*.png']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wordpress-org-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out directory images
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - name: Install SVN from Ubuntu
+        shell: bash
+        run: |
+          if ! command -v svn >/dev/null; then
+            apt_sources=(-o Dir::Etc::sourcelist=sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+            sudo apt-get "${apt_sources[@]}" update
+            sudo apt-get "${apt_sources[@]}" install -y --no-install-recommends subversion
+          fi
+      - name: Publish directory images to SVN
+        shell: bash
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+        run: |
+          if [[ "$SVN_USERNAME" != mrnwp || -z "$SVN_PASSWORD" ]]; then
+            echo '::error::Configure SVN_USERNAME and SVN_PASSWORD in the repository secrets.'
+            exit 1
+          fi
+
+          assets="$RUNNER_TEMP/wordpress-assets"
+          svn checkout --non-interactive --depth files \
+            https://plugins.svn.wordpress.org/mrn-email-delivery-hub/assets/ "$assets"
+
+          for image in .wordpress-org/*.png; do
+            target="$assets/${image##*/}"
+            cp -- "$image" "$target"
+            svn add --force "$target"
+            svn propset svn:mime-type image/png "$target"
+          done
+
+          if [[ -n "$(svn status "$assets")" ]]; then
+            svn commit --no-auth-cache --non-interactive --username "$SVN_USERNAME" \
+              --password-from-stdin -m "Update plugin directory images from GitHub" "$assets" <<< "$SVN_PASSWORD"
+          fi
