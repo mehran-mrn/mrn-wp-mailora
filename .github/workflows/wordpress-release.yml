@@ -3,6 +3,12 @@ name: Publish to WordPress.org
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published GitHub release tag to retry
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -17,10 +23,27 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
+      - name: Confirm the requested release is public and stable
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo '::error::Enter a stable release tag.'
+            exit 1
+          fi
+          stable=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json isDraft,isPrerelease --jq '(.isDraft or .isPrerelease) | not')
+          if [[ "$stable" != true ]]; then
+            echo '::error::Publish the stable GitHub release before retrying.'
+            exit 1
+          fi
       - name: Check out released version
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
           persist-credentials: false
       - name: Set up PHP
         uses: shivammathur/setup-php@bf6b4fbd49ca58e4608c9c89fba0b8d90bd2a39f # 2.35.5
@@ -40,7 +63,7 @@ jobs:
         id: release
         shell: pwsh
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
           $version = $env:RELEASE_TAG -creplace '^v', ''
           if ($version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
@@ -67,6 +90,14 @@ jobs:
           if [[ "$SVN_USERNAME" != mrnwp || -z "$SVN_PASSWORD" ]]; then
             echo '::error::Set SVN_USERNAME to mrnwp and add the WordPress.org SVN password as SVN_PASSWORD in repository secrets.'
             exit 1
+          fi
+      - name: Install SVN and rsync from Ubuntu
+        shell: bash
+        run: |
+          if ! command -v svn >/dev/null || ! command -v rsync >/dev/null; then
+            apt_sources=(-o Dir::Etc::sourcelist=sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+            sudo apt-get "${apt_sources[@]}" update
+            sudo apt-get "${apt_sources[@]}" install -y --no-install-recommends subversion rsync
           fi
       - name: Publish code and release tag
         uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
