@@ -1,0 +1,79 @@
+name: Publish to WordPress.org
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wordpress-org-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out released version
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@bf6b4fbd49ca58e4608c9c89fba0b8d90bd2a39f # 2.35.5
+        with:
+          php-version: '8.0'
+          coverage: none
+          tools: composer:v2
+      - name: Check coding standards
+        shell: bash
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          composer lint
+      - name: Check PHP syntax and run tests
+        shell: pwsh
+        run: ./tools/verify.ps1
+      - name: Build and verify the release package
+        id: release
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $version = $env:RELEASE_TAG -creplace '^v', ''
+          if ($version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw 'The release tag must contain a stable plugin version.'
+          }
+
+          ./tools/package.ps1 -Version $version
+          $package = "dist/mrn-email-delivery-hub-$version.zip"
+          Expand-Archive -LiteralPath $package -DestinationPath $env:RUNNER_TEMP
+          $buildDir = Join-Path $env:RUNNER_TEMP 'mrn-email-delivery-hub'
+          $header = Select-String -Path "$buildDir/mrn-email-delivery-hub.php" -Pattern '^\s*\*\s*Version:\s*(\S+)'
+          $stable = Select-String -Path "$buildDir/readme.txt" -Pattern '^Stable tag:\s*(\S+)'
+          if ($header.Matches.Groups[1].Value -cne $version -or $stable.Matches.Groups[1].Value -cne $version) {
+            throw 'The release tag, plugin version, and Stable tag must match.'
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "build_dir=$buildDir" >> $env:GITHUB_OUTPUT
+      - name: Check publishing credentials
+        shell: bash
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+        run: |
+          if [[ "$SVN_USERNAME" != mrnwp || -z "$SVN_PASSWORD" ]]; then
+            echo '::error::Set SVN_USERNAME to mrnwp and add the WordPress.org SVN password as SVN_PASSWORD in repository secrets.'
+            exit 1
+          fi
+      - name: Publish code and release tag
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: mrn-email-delivery-hub
+          VERSION: ${{ steps.release.outputs.version }}
+          BUILD_DIR: ${{ steps.release.outputs.build_dir }}
+          ASSETS_DIR: .wordpress-org
