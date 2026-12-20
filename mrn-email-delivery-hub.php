@@ -3,7 +3,7 @@
  * Plugin Name:       MRN Email Delivery Hub
  * Plugin URI:        https://github.com/mehran-mrn/mrn-wp-mailora
  * Description:       Secure WordPress email delivery with SMTP, API, OAuth, reporting, and diagnostics.
- * Version:           1.0.2
+ * Version:           1.1.0
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            mehran marandi
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MRN_MAILORA_VERSION', '1.0.2' );
+define( 'MRN_MAILORA_VERSION', '1.1.0' );
 define( 'MRN_MAILORA_DB_VERSION', '1.0.0' );
 define( 'MRN_MAILORA_FILE', __FILE__ );
 define( 'MRN_MAILORA_DIR', plugin_dir_path( __FILE__ ) );
@@ -35,3 +35,7 @@ add_action(
 		\MRN\Mailora\Core\Plugin::instance()->boot();
 	}
 );
+
+if ( is_admin() ) {
+	( require __DIR__ . '/src/mrn-support/boot.php' )( __FILE__, 'mrn-mailora', 'mailora', 'ایمیل', 'https://mrnwp.ir/support/' );
+}

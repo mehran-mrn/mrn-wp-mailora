@@ -4,7 +4,7 @@ Tags: smtp, email, mail, gmail, sendgrid
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.0.2
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -87,7 +87,14 @@ Yes. The plugin manages the standard wp_mail pipeline and works with plugins tha
 
 The wp_mail embeds parameter (introduced in WordPress 6.9) is supported through native and SMTP delivery. API delivery currently rejects messages with embeds with an explicit error. Use native or SMTP for messages with inline images. Regular file attachments are supported by all delivery methods.
 
+== Optional MRNWP support service ==
+
+Administrators can request a private ticket at [MRNWP](https://mrnwp.ir/support/). Requesting a sign-in code sends email and product to MRNWP. Guest submission needs no code. Sending a ticket shares email, name, URL, subject, messages and optional versions. Confirming the email link connects the ticket to the existing MRNWP account or creates a subscriber account. Checking public notices sends the product identifier. Automatic notice checks occur only when opted in on the support screen in this browser. The service receives the browser IP for these requests. No connection is needed for normal operation. [Privacy](https://mrnwp.ir/privacy/)
+
 == Changelog ==
+
+= 1.1.0 =
+* Added optional private tickets and product notices.
 
 = 1.0.2 =
 
