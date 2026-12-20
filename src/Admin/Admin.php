@@ -43,6 +43,18 @@ final class Admin {
 		add_submenu_page( 'mrn-mailora', I18n::with_persian( __( 'Email Delivery Hub Settings', 'mrn-email-delivery-hub' ), 'Email Delivery Hub Settings', 'تنظیمات Email Delivery Hub' ), I18n::with_persian( __( 'Delivery Settings', 'mrn-email-delivery-hub' ), 'Delivery Settings', 'تنظیمات ارسال' ), self::CAPABILITY, 'mrn-mailora-settings', array( $this, 'settings_page' ) );
 		add_submenu_page( 'mrn-mailora', I18n::with_persian( __( 'Email Delivery Hub Logs', 'mrn-email-delivery-hub' ), 'Email Delivery Hub Logs', 'گزارش‌های Email Delivery Hub' ), I18n::with_persian( __( 'Email Logs', 'mrn-email-delivery-hub' ), 'Email Logs', 'گزارش ایمیل‌ها' ), self::CAPABILITY, 'mrn-mailora-logs', array( $this, 'logs_page' ) );
 		add_submenu_page( 'mrn-mailora', I18n::with_persian( __( 'Email Delivery Hub Tools', 'mrn-email-delivery-hub' ), 'Email Delivery Hub Tools', 'ابزارهای Email Delivery Hub' ), I18n::with_persian( __( 'Testing & Diagnostics', 'mrn-email-delivery-hub' ), 'Testing & Diagnostics', 'آزمایش و عیب‌یابی' ), self::CAPABILITY, 'mrn-mailora-tools', array( $this, 'tools_page' ) );
+		add_submenu_page(
+			'mrn-mailora',
+			'پشتیبانی',
+			'پشتیبانی',
+			'manage_options',
+			'mrn-mailora-support',
+			function () {
+				$this->open_page( 'پشتیبانی', 'پیگیری درخواست‌های ایمیل', 'support' );
+				do_action( 'mrns_render_mailora' );
+				$this->close_page();
+			}
+		);
 	}
 
 	public function assets( string $hook ): void {
@@ -430,6 +442,7 @@ final class Admin {
 						'settings'  => array( I18n::with_persian( __( 'Settings', 'mrn-email-delivery-hub' ), 'Settings', 'تنظیمات' ), 'mrn-mailora-settings' ),
 						'logs'      => array( I18n::with_persian( __( 'Logs', 'mrn-email-delivery-hub' ), 'Logs', 'گزارش‌ها' ), 'mrn-mailora-logs' ),
 						'tools'     => array( I18n::with_persian( __( 'Tools', 'mrn-email-delivery-hub' ), 'Tools', 'ابزارها' ), 'mrn-mailora-tools' ),
+						'support'   => array( 'پشتیبانی', 'mrn-mailora-support' ),
 					) as $key => $item ) {
 						echo '<a class="' . ( $active === $key ? 'is-active' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=' . $item[1] ) ) . '">' . esc_html( $item[0] ) . '</a>';
 					}
